@@ -1,0 +1,303 @@
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE POST
+    |--------------------------------------------------------------------------
+    */
+
+    $('#create-post-form').on(
+        'submit',
+        function (e) {
+
+            e.preventDefault();
+
+
+            const form =
+                this;
+
+
+            const $form =
+                $(form);
+
+
+            const $button =
+                $('#create-post-submit');
+
+
+            const $buttonText =
+                $('#create-post-submit-text');
+
+
+            const $spinner =
+                $('#create-post-spinner');
+
+
+            const $error =
+                $('#create-post-error');
+
+
+            const $success =
+                $('#create-post-success');
+
+
+            const mediaType =
+                $('#create-media-type').val();
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | CLEAR MESSAGES
+            |--------------------------------------------------------------------------
+            */
+
+            $error
+                .addClass('hidden')
+                .text('');
+
+
+            $success
+                .addClass('hidden')
+                .text('');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | IMAGE VALIDATION
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                mediaType === 'image'
+            ) {
+
+                const file =
+                    $('#create-media-file')[0]
+                        .files[0];
+
+
+                if (!file) {
+
+                    $error
+                        .removeClass('hidden')
+                        .text(
+                            'Please select an image.'
+                        );
+
+                    return;
+
+                }
+
+
+                if (
+                    file.size >
+                    10 * 1024 * 1024
+                ) {
+
+                    $error
+                        .removeClass('hidden')
+                        .text(
+                            'Image size cannot exceed 10 MB.'
+                        );
+
+                    return;
+
+                }
+
+            }
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | YOUTUBE VALIDATION
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                mediaType === 'yt_video' ||
+                mediaType === 'yt_short'
+            ) {
+
+                const url =
+                    $.trim(
+                        $('#create-media-url').val()
+                    );
+
+
+                if (!url) {
+
+                    $error
+                        .removeClass('hidden')
+                        .text(
+                            'Please enter a YouTube URL.'
+                        );
+
+                    return;
+
+                }
+
+            }
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | FORM DATA
+            |--------------------------------------------------------------------------
+            */
+
+            const formData =
+                new FormData(form);
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | BUTTON LOADING
+            |--------------------------------------------------------------------------
+            */
+
+            $button
+                .prop('disabled', true)
+                .addClass('opacity-70');
+
+
+            $buttonText
+                .text('Creating...');
+
+
+            $spinner
+                .removeClass('hidden');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | AJAX
+            |--------------------------------------------------------------------------
+            */
+
+            $.ajax({
+
+                url:
+                    'create_post.php',
+
+                type:
+                    'POST',
+
+                data:
+                    formData,
+
+                processData:
+                    false,
+
+                contentType:
+                    false,
+
+                dataType:
+                    'json',
+
+
+                success:
+                    function (response) {
+
+                        if (
+                            response &&
+                            response.success
+                        ) {
+
+
+                            $success
+                                .removeClass('hidden')
+                                .text(
+                                    response.message ||
+                                    'Post created successfully.'
+                                );
+
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | RESET FORM
+                            |--------------------------------------------------------------------------
+                            */
+
+                            $form[0].reset();
+
+
+                            $('#caption-count')
+                                .text('0');
+
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | CLOSE AFTER SHORT DELAY
+                            |--------------------------------------------------------------------------
+                            */
+
+                            setTimeout(
+                                function () {
+
+                                    closeCreatePostModal();
+
+
+                                    /*
+                                    |--------------------------------------------------------------------------
+                                    | Reload feed so new post appears at top.
+                                    |--------------------------------------------------------------------------
+                                    */
+
+                                    window.location.reload();
+
+                                },
+                                700
+                            );
+
+
+                        } else {
+
+                            $error
+                                .removeClass('hidden')
+                                .text(
+                                    response.message ||
+                                    'Unable to create post.'
+                                );
+
+                        }
+
+                    },
+
+
+                error:
+                    function (xhr) {
+
+                        console.error(
+                            'Create post error:',
+                            xhr.responseText
+                        );
+
+
+                        $error
+                            .removeClass('hidden')
+                            .text(
+                                'Server connection error. Please try again.'
+                            );
+
+                    },
+
+
+                complete:
+                    function () {
+
+                        $button
+                            .prop('disabled', false)
+                            .removeClass('opacity-70');
+
+
+                        $buttonText
+                            .text('Create Post');
+
+
+                        $spinner
+                            .addClass('hidden');
+
+                    }
+
+            });
+
+        }
+    );
